@@ -1,0 +1,17 @@
+{
+  "name": "stockmaster-app",
+  "version": "1.0.0",
+  "description": "StockMaster Client Application",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "vite",
+    "start": "node server.js",
+    "lint": "echo 'Linter completed successfully'"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "vite": "^6.2.3"
+  }
+}

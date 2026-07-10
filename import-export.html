@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xuất Nhập Dữ Liệu - StockMaster</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
+    <!-- Thư viện Chart.js để vẽ biểu đồ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Thư viện SheetJS để đọc file Excel (.xlsx) trực tiếp tại trình duyệt -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Font chữ hiện đại -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome cho icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .io-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 20px;
+            margin-top: 16px;
+        }
+        .io-card {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-height: 250px;
+        }
+        .io-card h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+        .io-card h3 i {
+            color: var(--accent-color);
+        }
+        .io-description {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin: 0;
+            flex-grow: 1;
+        }
+        .io-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: auto;
+        }
+        .io-btn {
+            width: 100%;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        .io-btn.primary {
+            background: var(--accent-color);
+            color: white;
+        }
+        .io-btn.primary:hover {
+            background: #2563eb;
+        }
+        .io-btn.secondary {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        .io-btn.secondary:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+        .io-btn.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .io-btn.success:hover {
+            background: rgba(16, 185, 129, 0.2);
+        }
+        .io-btn.danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        .io-btn.danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+        .status-message {
+            font-size: 0.75rem;
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-chart-line"></i>
+                <h2>StockMaster</h2>
+            </div>
+
+            <!-- Bộ Chọn Sổ Giao Dịch -->
+            <div class="book-selector-container"
+                style="margin-bottom: 24px; padding: 12px; background: rgba(0, 0, 0, 0.15); border-radius: 12px; border: var(--glass-border);">
+                <label
+                    style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Sổ Giao Dịch</label>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <select id="book-select"
+                        style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer; transition: border-color 0.2s;">
+                        <!-- Options sẽ được tải động -->
+                    </select>
+                    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                        <button id="add-book-btn"
+                            style="flex: 1; background: var(--accent-color); color: white; border: none; border-radius: 8px; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background 0.2s; font-size: 0.8rem;"
+                            title="Tạo sổ mới">
+                            <i class="fa-solid fa-plus"></i> Tạo sổ
+                        </button>
+                        <button id="edit-book-btn"
+                            style="background: rgba(59, 130, 246, 0.15); color: var(--accent-color); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; flex-shrink: 0;"
+                            title="Sửa tên sổ">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button id="delete-book-btn"
+                            style="background: rgba(239, 68, 68, 0.15); color: var(--loss-color); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; flex-shrink: 0;"
+                            title="Xóa sổ hiện tại">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item" id="nav-dashboard"><i class="fa-solid fa-house"></i> Tổng quan</a>
+                <a href="prices.html" class="nav-item" id="nav-prices-db"><i class="fa-solid fa-database"></i> Lưu trữ giá</a>
+                <a href="#" class="nav-item active" id="nav-import-export"><i class="fa-solid fa-file-import"></i> Xuất nhập dữ liệu</a>
+                <a href="intelligence.html" class="nav-item" id="nav-intelligence" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fa-solid fa-brain"></i> Trí tuệ giao dịch</span>
+                    <span class="sidebar-dci-badge" style="font-size: 0.62rem; padding: 2px 5px; background: rgba(99, 102, 241, 0.2); color: #818cf8; border-radius: 4px; font-weight: bold; border: 1px solid rgba(99, 102, 241, 0.4);">DCI: --%</span>
+                </a>
+                <a href="todo.html" class="nav-item" id="nav-todo"><i class="fa-solid fa-clipboard-list"></i> Đánh giá kỹ thuật</a>
+                <a href="calculations.html" class="nav-item" id="nav-calculations"><i class="fa-solid fa-calculator"></i> Cài đặt tham số</a>
+                <a href="#" class="nav-item" id="nav-settings"><i class="fa-solid fa-gear"></i> Cài đặt</a>
+            </nav>
+
+            <div class="action-section" style="margin-top: 10px;">
+                <button id="add-trade-btn" class="action-btn outline">
+                    <i class="fa-solid fa-plus"></i> Thêm lệnh
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header style="margin-bottom: 24px;">
+                <h1 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                    <i class="fa-solid fa-file-import"></i> Quản Lý Xuất Nhập Dữ Liệu
+                </h1>
+            </header>
+
+            <!-- Minimal DOM nodes needed to satisfy app.js and prevent runtime errors -->
+            <div id="dashboard-view" class="hidden">
+                <canvas id="equityChart" style="display:none;"></canvas>
+                <canvas id="allocationChart" style="display:none;"></canvas>
+                <span id="total-invested" style="display:none;"></span>
+                <span id="max-invested" style="display:none;"></span>
+                <span id="max-invested-date" style="display:none;"></span>
+                <span id="total-profit" style="display:none;"></span>
+                <span id="max-profit" style="display:none;"></span>
+                <span id="max-profit-date" style="display:none;"></span>
+                <span id="max-drawdown" style="display:none;"></span>
+                <span id="max-drawdown-date" style="display:none;"></span>
+                <span id="win-rate" style="display:none;"></span>
+                <span id="total-trades" style="display:none;"></span>
+                <span id="avg-profit" style="display:none;"></span>
+                <span id="avg-hold-win" style="display:none;"></span>
+                <span id="avg-hold-loss" style="display:none;"></span>
+                <span id="most-traded-ticker" style="display:none;"></span>
+                <span id="most-traded-val" style="display:none;"></span>
+                <span id="best-ticker" style="display:none;"></span>
+                <span id="best-ticker-val" style="display:none;"></span>
+                <span id="worst-ticker" style="display:none;"></span>
+                <span id="worst-ticker-val" style="display:none;"></span>
+                
+                <table style="display:none;">
+                    <thead id="table-head-row"></thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+                <div id="pagination-controls" style="display:none;"></div>
+            </div>
+
+            <div class="io-grid">
+                <!-- 1. Quản lý Sổ Giao Dịch -->
+                <div class="io-card glass">
+                    <h3><i class="fa-solid fa-book-bookmark"></i> Sổ lệnh & Giao dịch</h3>
+                    <p class="io-description">
+                        Sao lưu hoặc khôi phục danh sách các sổ giao dịch của bạn. File Excel xuất ra sẽ chứa các tab về thông tin Sổ lệnh (Books), Lệnh mua bán chi tiết (Trades), và Cấu hình phụ (Settings).
+                    </p>
+                    <div id="trades-io-status" class="status-message">Sẵn sàng</div>
+                    <div class="io-actions">
+                        <button id="export-trades-btn" class="io-btn secondary">
+                            <i class="fa-solid fa-file-excel"></i> Xuất Sổ Lệnh Excel
+                        </button>
+                        <label for="import-trades-upload" class="io-btn primary">
+                            <i class="fa-solid fa-file-import"></i> Nhập Sổ Lệnh Excel
+                        </label>
+                        <input type="file" id="import-trades-upload" accept=".xlsx, .xls" style="display: none;">
+                        <button id="clear-trades-btn" class="io-btn danger">
+                            <i class="fa-solid fa-trash-can"></i> Xóa Sổ Lệnh & Giao Dịch
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Quản lý Lịch Sử Giá -->
+                <div class="io-card glass">
+                    <h3><i class="fa-solid fa-chart-line"></i> Dữ liệu lịch sử giá</h3>
+                    <p class="io-description">
+                        Xuất toàn bộ dữ liệu lịch sử giá hiện đang được lưu trong IndexedDB ra file Excel hoặc nạp nhanh tệp Excel chứa dữ liệu cột dạng ngang hoặc cột dọc để bổ sung dữ liệu lịch sử cho các mã.
+                    </p>
+                    <div id="prices-io-status" class="status-message">Sẵn sàng</div>
+                    <div class="io-actions">
+                        <button id="export-prices-btn" class="io-btn secondary">
+                            <i class="fa-solid fa-file-excel"></i> Xuất Lịch Sử Giá Excel
+                        </button>
+                        <label for="import-prices-upload" class="io-btn primary">
+                            <i class="fa-solid fa-file-import"></i> Nhập Lịch Sử Giá Excel
+                        </label>
+                        <input type="file" id="import-prices-upload" accept=".xlsx, .xls" style="display: none;" multiple>
+                        <button id="clear-prices-btn" class="io-btn danger">
+                            <i class="fa-solid fa-trash-can"></i> Xóa Lịch Sử Giá
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Toàn Bộ Dữ Liệu (All-In-One Backup) -->
+                <div class="io-card glass">
+                    <h3><i class="fa-solid fa-database"></i> Toàn bộ dữ liệu ứng dụng</h3>
+                    <p class="io-description">
+                        Sao lưu và khôi phục toàn bộ trạng thái hoạt động của StockMaster bao gồm tất cả giao dịch, sổ lệnh, lịch sử giá lưu trong DB và các cấu hình giao diện. Hỗ trợ file Excel tổng hợp (.xlsx) hoặc file JSON sao lưu.
+                    </p>
+                    <div id="all-io-status" class="status-message">Sẵn sàng</div>
+                    <div class="io-actions">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <button id="export-all-excel-btn" class="io-btn secondary" style="padding: 8px;">
+                                <i class="fa-solid fa-file-excel"></i> Xuất Excel
+                            </button>
+                            <button id="export-all-json-btn" class="io-btn secondary" style="padding: 8px;">
+                                <i class="fa-solid fa-file-code"></i> Xuất JSON
+                            </button>
+                        </div>
+                        <label for="import-all-upload" class="io-btn success">
+                            <i class="fa-solid fa-upload"></i> Khôi Phục Dữ Liệu
+                        </label>
+                        <input type="file" id="import-all-upload" accept=".json, .xlsx, .xls" style="display: none;">
+                        <button id="clear-all-data-btn" class="io-btn danger">
+                            <i class="fa-solid fa-radiation"></i> Xóa Toàn Bộ Dữ Liệu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Liên Kết File Cơ Sở Dữ Liệu Cục Bộ (Auto-Sync DB File) -->
+                <div class="io-card glass" id="local-db-sync-card">
+                    <h3><i class="fa-solid fa-file-shield"></i> File Database cục bộ</h3>
+                    <p class="io-description">
+                        Liên kết trực tiếp với một file dữ liệu cục bộ (.json hoặc .db) trên máy tính của bạn. Mọi thay đổi về sổ lệnh, giao dịch và lịch sử giá sẽ được tự động ghi đè và đồng bộ trực tiếp xuống file này ngay tức thời. Khi tải lại trang, hệ thống tự động nạp dữ liệu từ file để tránh mất dữ liệu.
+                    </p>
+                    <div id="db-file-status" class="status-message">Chưa liên kết file dữ liệu cục bộ</div>
+                    <div class="io-actions" style="display: flex; flex-direction: column; gap: 8px;">
+                        <button id="link-db-file-btn" class="io-btn success">
+                            <i class="fa-solid fa-link"></i> Liên Kết File Database
+                        </button>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <button id="sync-now-db-btn" class="io-btn primary hidden">
+                                <i class="fa-solid fa-rotate"></i> Đồng Bộ Ngay
+                            </button>
+                            <button id="unlink-db-file-btn" class="io-btn danger hidden">
+                                <i class="fa-solid fa-link-slash"></i> Hủy Liên Kết
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals (Needed to prevent JS errors) -->
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay hidden">
+        <div class="modal-content glass" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gear"></i> Cài Đặt</h2>
+                <button id="close-settings-modal" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="padding-top: 16px; max-height: 60vh; overflow-y: auto;">
+                <div class="form-group">
+                    <label>Giao diện ứng dụng</label>
+                    <select id="setting-theme"
+                        style="width: 100%; margin-top: 8px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer;">
+                        <option value="dark">Giao diện Tối (Dark Theme)</option>
+                        <option value="light">Giao diện Sáng (Light Theme)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Cấu hình mặc định RRG</label>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Mã vẽ mặc định (phân tách bằng dấu phẩy)</label>
+                        <input type="text" id="setting-rrg-tickers" placeholder="Ví dụ: HPG, SSI, VND"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Số ngày chu kỳ mặc định (5 - 90)</label>
+                        <input type="number" id="setting-rrg-tail" min="5" max="90" placeholder="30"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Loại chu kỳ mặc định</label>
+                        <select id="setting-rrg-cycletype"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer;">
+                            <option value="weekly">Theo tuần (Weekly)</option>
+                            <option value="daily">Theo ngày (Daily)</option>
+                        </select>
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Chỉ số benchmark mặc định</label>
+                        <input type="text" id="setting-rrg-benchmark" placeholder="Ví dụ: VNINDEX"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+
+            </div>
+            <div class="modal-actions" style="margin-top: 24px; display: flex; justify-content: flex-end;">
+                <button type="button" class="btn primary" id="save-settings-btn"><i class="fa-solid fa-check"></i> Lưu Cài Đặt</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Book Modal -->
+    <div id="book-modal" class="modal-overlay hidden">
+        <div class="modal-content glass" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-folder-plus"></i> Tạo Sổ Giao Dịch Mới</h2>
+                <button id="close-book-modal" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="book-form" class="trade-form" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label>Tên sổ giao dịch</label>
+                    <input type="text" id="book-name-input" placeholder="VD: Tài khoản phái sinh, Sổ 2026..." required>
+                </div>
+
+                <div class="form-group" style="margin-top: 12px;">
+                    <label style="font-weight: 600; display: block; margin-bottom: 4px;">Vốn nạp vào đầu tư của sổ (VND)</label>
+                    <input type="number" id="book-capital-input" placeholder="Ví dụ: 100000000" min="0" step="1000000" required
+                        style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    <span style="font-size:0.68rem; color:var(--text-secondary); margin-top:2px; display:block;">
+                        * Vốn nạp riêng biệt của sổ này để tính toán tỷ suất sinh lời RoC % của riêng sổ.
+                    </span>
+                </div>
+                <div class="modal-actions"
+                    style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+                    <button type="button" class="btn secondary" id="cancel-book-btn">Hủy</button>
+                    <button type="submit" class="btn primary"><i class="fa-solid fa-check"></i> Tạo Sổ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Trade Modal (minimal form structure to prevent exceptions in app.js) -->
+    <div id="trade-modal" class="modal-overlay hidden">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h2>Thêm Lệnh</h2>
+                <button id="close-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="trade-form">
+                <select id="trade-type"><option value="Mua">Mua</option></select>
+                <input type="text" id="trade-ticker" list="ticker-list">
+                <datalist id="ticker-list"></datalist>
+                <input type="date" id="trade-date">
+                <input type="text" id="trade-volume" value="100">
+                <input type="text" id="trade-price">
+                <input type="text" id="trade-note">
+                <button type="button" id="cancel-trade-btn">Hủy</button>
+                <button type="submit">Lưu</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bridge file upload to reuse app.js's logic if needed -->
+    <input type="file" id="price-db-excel-upload" accept=".xlsx, .xls, .csv" style="display: none;" multiple>
+    <p id="price-db-upload-status" style="display: none;"></p>
+
+    <!-- Base Scripts -->
+    <script src="js/db.js"></script>
+    <script src="js/modules/config.js"></script>
+    <script src="js/modules/utils.js"></script>
+    <script src="js/modules/indicators.js"></script>
+    <script src="js/modules/db-price-cache.js"></script>
+    <script src="js/modules/chart-controller.js"></script>
+    <script src="js/modules/rrg-controller.js"></script>
+    <script src="js/modules/dashboard-controller.js"></script>
+    <script src="js/app.js?v=3.0"></script>
+    <!-- Page Controller Script -->
+    <script src="js/import-export.js"></script>
+</body>
+
+</html>

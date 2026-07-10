@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Việc Cần Làm Hôm Nay - StockMaster</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📋</text></svg>">
+    <!-- Chart.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Modern font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .todo-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+        }
+        .todo-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateX(4px);
+        }
+        .todo-checkbox {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            margin-top: 2px;
+            color: transparent;
+        }
+        .todo-checkbox.checked {
+            background: #10b981;
+            border-color: #10b981;
+            color: #fff;
+        }
+        .todo-badge {
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .todo-badge.high {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .todo-badge.medium {
+            background: rgba(245, 158, 11, 0.15);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .todo-badge.low {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-chart-line"></i>
+                <h2>StockMaster</h2>
+            </div>
+
+            <!-- Sổ Giao Dịch Selector -->
+            <div class="book-selector-container"
+                style="margin-bottom: 24px; padding: 12px; background: rgba(0, 0, 0, 0.15); border-radius: 12px; border: var(--glass-border);">
+                <label
+                    style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Sổ Giao Dịch</label>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <select id="book-select"
+                        style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer; transition: border-color 0.2s;">
+                    </select>
+                    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                        <button id="add-book-btn"
+                            style="flex: 1; background: var(--accent-color); color: white; border: none; border-radius: 8px; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background 0.2s; font-size: 0.8rem;"
+                            title="Tạo sổ mới">
+                            <i class="fa-solid fa-plus"></i> Tạo sổ
+                        </button>
+                        <button id="edit-book-btn"
+                            style="background: rgba(59, 130, 246, 0.15); color: var(--accent-color); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; flex-shrink: 0;"
+                            title="Sửa tên sổ">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button id="delete-book-btn"
+                            style="background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; flex-shrink: 0;"
+                            title="Xóa sổ hiện tại">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item" id="nav-dashboard"><i class="fa-solid fa-house"></i> Tổng quan</a>
+                <a href="prices.html" class="nav-item" id="nav-prices-db"><i class="fa-solid fa-database"></i> Lưu trữ giá</a>
+                <a href="import-export.html" class="nav-item" id="nav-import-export"><i class="fa-solid fa-file-import"></i> Xuất nhập dữ liệu</a>
+                <a href="intelligence.html" class="nav-item" id="nav-intelligence" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fa-solid fa-brain"></i> Trí tuệ giao dịch</span>
+                    <span class="sidebar-dci-badge" style="font-size: 0.62rem; padding: 2px 5px; background: rgba(99, 102, 241, 0.2); color: #818cf8; border-radius: 4px; font-weight: bold; border: 1px solid rgba(99, 102, 241, 0.4);">DCI: --%</span>
+                </a>
+                <a href="#" class="nav-item active" id="nav-todo"><i class="fa-solid fa-clipboard-list"></i> Đánh giá kỹ thuật</a>
+                <a href="calculations.html" class="nav-item" id="nav-calculations"><i class="fa-solid fa-calculator"></i> Cài đặt tham số</a>
+                <a href="#" class="nav-item" id="nav-settings"><i class="fa-solid fa-gear"></i> Cài đặt</a>
+            </nav>
+
+            <div class="action-section" style="margin-top: 10px;">
+                <button id="add-trade-btn" class="action-btn outline">
+                    <i class="fa-solid fa-plus"></i> Thêm lệnh
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Mock items to satisfy app.js references -->
+            <div id="dashboard-view" class="hidden">
+                <canvas id="equityChart" style="display:none;"></canvas>
+                <canvas id="allocationChart" style="display:none;"></canvas>
+                <span id="total-invested" style="display:none;"></span>
+                <span id="max-invested" style="display:none;"></span>
+                <span id="max-invested-date" style="display:none;"></span>
+                <span id="total-profit" style="display:none;"></span>
+                <span id="max-profit" style="display:none;"></span>
+                <span id="max-profit-date" style="display:none;"></span>
+                <span id="max-drawdown" style="display:none;"></span>
+                <span id="max-drawdown-date" style="display:none;"></span>
+                <span id="win-rate" style="display:none;"></span>
+                <span id="total-trades" style="display:none;"></span>
+                <span id="avg-profit" style="display:none;"></span>
+                <span id="avg-hold-win" style="display:none;"></span>
+                <span id="avg-hold-loss" style="display:none;"></span>
+                <span id="most-traded-ticker" style="display:none;"></span>
+                <span id="most-traded-val" style="display:none;"></span>
+                <span id="best-ticker" style="display:none;"></span>
+                <span id="best-ticker-val" style="display:none;"></span>
+                <span id="worst-ticker" style="display:none;"></span>
+                <span id="worst-ticker-val" style="display:none;"></span>
+                
+                <table style="display:none;">
+                    <thead id="table-head-row"></thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+                <div id="pagination-controls" style="display:none;"></div>
+            </div>
+            
+            <div id="prices-view" class="hidden">
+                <input type="file" id="price-db-excel-upload" accept=".xlsx, .xls, .csv" style="display: none;" multiple>
+                <p id="price-db-upload-status" style="display: none;"></p>
+                <select id="price-db-holding-select" style="display: none;"></select>
+            </div>
+
+            <!-- Advanced Technical Diagnostics view -->
+            <div id="todo-view">
+                <header style="margin-bottom: 20px; background: linear-gradient(90deg, rgba(99,102,241,0.1), rgba(165,180,252,0.05)); border: var(--glass-border); border-radius: 16px; padding: 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+                    <div>
+                        <h1 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0 0 6px;">
+                            📊 Hệ Thống 10 Đánh Giá Kỹ Thuật Cao Cấp (TIR System)
+                        </h1>
+                        <p id="todo-motivation-quote" style="font-size: 0.75rem; color: var(--text-secondary); margin: 0; line-height:1.4;">
+                            Quét tín hiệu thời gian thực dựa trên 10 mô hình chiến thuật định lượng dòng tiền và biến động kỹ thuật.
+                        </p>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.02); padding:10px 16px; border-radius:12px; border: var(--glass-border); text-align:center;">
+                        <span style="font-size: 0.65rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; display:block; margin-bottom:4px;">Tín hiệu kích hoạt</span>
+                        <strong id="todo-progress-text" style="font-size:1.15rem; color:#10b981;">0 / 10</strong>
+                    </div>
+                </header>
+
+                <div class="glass" style="padding: 20px;">
+                    <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 16px; color: var(--accent-color);">
+                        <i class="fa-solid fa-square-poll-vertical"></i> Trạng Thái Quét Tín Hiệu Các Chiến Thuật
+                    </h3>
+                    
+                    <div id="todo-list-container">
+                        <!-- Items populated dynamically by modules/todo-controller.js -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay hidden">
+        <div class="modal-content glass" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gear"></i> Cài Đặt</h2>
+                <button id="close-settings-modal" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="padding-top: 16px;">
+                <div class="form-group">
+                    <label>Giao diện ứng dụng</label>
+                    <select id="setting-theme"
+                        style="width: 100%; margin-top: 8px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer;">
+                        <option value="dark">Giao diện Tối (Dark Theme)</option>
+                        <option value="light">Giao diện Sáng (Light Theme)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Cấu hình mặc định RRG</label>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Mã vẽ mặc định (phân tách bằng dấu phẩy)</label>
+                        <input type="text" id="setting-rrg-tickers" placeholder="Ví dụ: HPG, SSI, VND"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Số ngày chu kỳ mặc định (5 - 90)</label>
+                        <input type="number" id="setting-rrg-tail" min="5" max="90" placeholder="30"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Loại chu kỳ mặc định</label>
+                        <select id="setting-rrg-cycletype"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer;">
+                            <option value="weekly">Theo tuần (Weekly)</option>
+                            <option value="daily">Theo ngày (Daily)</option>
+                        </select>
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Chỉ số benchmark mặc định</label>
+                        <input type="text" id="setting-rrg-benchmark" placeholder="Ví dụ: VNINDEX"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+
+            </div>
+            <div class="modal-actions" style="margin-top: 24px; display: flex; justify-content: flex-end;">
+                <button type="button" class="btn primary" id="save-settings-btn"><i class="fa-solid fa-check"></i> Lưu Cài Đặt</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals to prevent errors in app.js -->
+    <div id="trade-modal" class="modal-overlay hidden">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h2>Thêm Lệnh Mới</h2>
+                <button id="close-modal" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="trade-form">
+                <select id="trade-type"><option value="Mua">Mua</option></select>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/db.js"></script>
+    <script src="js/modules/config.js"></script>
+    <script src="js/modules/utils.js"></script>
+    <script src="js/modules/indicators.js"></script>
+    <script src="js/modules/db-price-cache.js"></script>
+    <script src="js/modules/chart-controller.js"></script>
+    <script src="js/modules/rrg-controller.js"></script>
+    <script src="js/modules/dashboard-controller.js"></script>
+    <script src="js/app.js?v=3.0"></script>
+    <!-- Todo page controller -->
+    <script src="js/modules/todo-controller.js"></script>
+
+    <!-- Modal Tạo Sổ Giao Dịch Mới -->
+    <div id="book-modal" class="modal-overlay hidden">
+        <div class="modal-content glass" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-folder-plus"></i> Tạo Sổ Giao Dịch Mới</h2>
+                <button id="close-book-modal" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="book-form" class="trade-form" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label>Tên sổ giao dịch</label>
+                    <input type="text" id="book-name-input" placeholder="VD: Tài khoản phái sinh, Sổ 2026..." required>
+                </div>
+                <div class="form-group" style="margin-top: 12px;">
+                    <label style="font-weight: 600; display: block; margin-bottom: 4px;">Vốn nạp vào đầu tư của sổ (VND)</label>
+                    <input type="number" id="book-capital-input" placeholder="Ví dụ: 100000000" min="0" step="1000000" required
+                        style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    <span style="font-size:0.68rem; color:var(--text-secondary); margin-top:2px; display:block;">
+                        * Vốn nạp riêng biệt của sổ này để tính toán tỷ suất sinh lời RoC % của riêng sổ.
+                    </span>
+                </div>
+                <div class="modal-actions"
+                    style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+                    <button type="button" class="btn secondary" id="cancel-book-btn">Hủy</button>
+                    <button type="submit" class="btn primary"><i class="fa-solid fa-check"></i> Tạo Sổ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+
+</html>

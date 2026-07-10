@@ -1,0 +1,8 @@
+{
+  "name": "StockMaster",
+  "description": "Ứng dụng Quản lý Giao dịch & Phân tích Kỹ thuật Chứng khoán chuyên sâu",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

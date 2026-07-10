@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trí Tuệ Giao Dịch - StockMaster</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>">
+    <!-- Chart.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Modern font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-chart-line"></i>
+                <h2>StockMaster</h2>
+            </div>
+
+            <!-- Sổ Giao Dịch Selector -->
+            <div class="book-selector-container"
+                style="margin-bottom: 24px; padding: 12px; background: rgba(0, 0, 0, 0.15); border-radius: 12px; border: var(--glass-border);">
+                <label
+                    style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Sổ Giao Dịch</label>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <select id="book-select"
+                        style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer; transition: border-color 0.2s;">
+                    </select>
+                    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                        <button id="add-book-btn"
+                            style="flex: 1; background: var(--accent-color); color: white; border: none; border-radius: 8px; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background 0.2s; font-size: 0.8rem;"
+                            title="Tạo sổ mới">
+                            <i class="fa-solid fa-plus"></i> Tạo sổ
+                        </button>
+                        <button id="edit-book-btn"
+                            style="background: rgba(59, 130, 246, 0.15); color: var(--accent-color); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; flex-shrink: 0;"
+                            title="Sửa tên sổ">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button id="delete-book-btn"
+                            style="background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; flex-shrink: 0;"
+                            title="Xóa sổ hiện tại">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item" id="nav-dashboard"><i class="fa-solid fa-house"></i> Tổng quan</a>
+                <a href="prices.html" class="nav-item" id="nav-prices-db"><i class="fa-solid fa-database"></i> Lưu trữ giá</a>
+                <a href="import-export.html" class="nav-item" id="nav-import-export"><i class="fa-solid fa-file-import"></i> Xuất nhập dữ liệu</a>
+                <a href="#" class="nav-item active" id="nav-intelligence" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fa-solid fa-brain"></i> Trí tuệ giao dịch</span>
+                    <span class="sidebar-dci-badge" style="font-size: 0.62rem; padding: 2px 5px; background: rgba(99, 102, 241, 0.2); color: #818cf8; border-radius: 4px; font-weight: bold; border: 1px solid rgba(99, 102, 241, 0.4);">DCI: --%</span>
+                </a>
+                <a href="todo.html" class="nav-item" id="nav-todo"><i class="fa-solid fa-clipboard-list"></i> Đánh giá kỹ thuật</a>
+                <a href="calculations.html" class="nav-item" id="nav-calculations"><i class="fa-solid fa-calculator"></i> Cài đặt tham số</a>
+                <a href="#" class="nav-item" id="nav-settings"><i class="fa-solid fa-gear"></i> Cài đặt</a>
+            </nav>
+
+            <div class="action-section" style="margin-top: 10px;">
+                <button id="add-trade-btn" class="action-btn outline">
+                    <i class="fa-solid fa-plus"></i> Thêm lệnh
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Mock items to satisfy app.js references -->
+            <div id="dashboard-view" class="hidden">
+                <canvas id="equityChart" style="display:none;"></canvas>
+                <canvas id="allocationChart" style="display:none;"></canvas>
+                <span id="total-invested" style="display:none;"></span>
+                <span id="max-invested" style="display:none;"></span>
+                <span id="max-invested-date" style="display:none;"></span>
+                <span id="total-profit" style="display:none;"></span>
+                <span id="max-profit" style="display:none;"></span>
+                <span id="max-profit-date" style="display:none;"></span>
+                <span id="max-drawdown" style="display:none;"></span>
+                <span id="max-drawdown-date" style="display:none;"></span>
+                <span id="win-rate" style="display:none;"></span>
+                <span id="total-trades" style="display:none;"></span>
+                <span id="avg-profit" style="display:none;"></span>
+                <span id="avg-hold-win" style="display:none;"></span>
+                <span id="avg-hold-loss" style="display:none;"></span>
+                <span id="most-traded-ticker" style="display:none;"></span>
+                <span id="most-traded-val" style="display:none;"></span>
+                <span id="best-ticker" style="display:none;"></span>
+                <span id="best-ticker-val" style="display:none;"></span>
+                <span id="worst-ticker" style="display:none;"></span>
+                <span id="worst-ticker-val" style="display:none;"></span>
+                
+                <table style="display:none;">
+                    <thead id="table-head-row"></thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+                <div id="pagination-controls" style="display:none;"></div>
+            </div>
+            
+            <div id="prices-view" class="hidden">
+                <input type="file" id="price-db-excel-upload" accept=".xlsx, .xls, .csv" style="display: none;" multiple>
+                <p id="price-db-upload-status" style="display: none;"></p>
+                <select id="price-db-holding-select" style="display: none;"></select>
+            </div>
+
+            <!-- Intelligence View -->
+            <div id="intelligence-view">
+                <header style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <h1 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-brain"></i> Trí Tuệ &amp; Chiến Thuật Giao Dịch
+                        <button class="icon-btn help-trigger-btn" data-help-section="intel-kpis" title="Giải thích các chỉ số Trí tuệ"><i class="fa-solid fa-circle-question" style="font-size: 0.92rem; color: var(--text-secondary); opacity: 0.75; cursor: pointer; vertical-align: middle;"></i></button>
+                    </h1>
+                </header>
+
+                <!-- KPI summary cards -->
+                <div class="kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                    <div class="glass card" style="padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 4px; border: var(--glass-border); border-radius: 12px;">
+                        <span style="font-size: 0.68rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600;">Chỉ Số Tuân Thủ Kỷ Luật</span>
+                        <div style="display: flex; align-items: baseline; gap: 8px;">
+                            <span id="intel-kpi-dci" style="font-size: 1.25rem; font-weight: 700; color: #10b981;">0%</span>
+                            <span style="font-size: 0.65rem; color: var(--text-secondary);">DCI (Target >=70%)</span>
+                        </div>
+                    </div>
+                    <div class="glass card" style="padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 4px; border: var(--glass-border); border-radius: 12px;">
+                        <span style="font-size: 0.68rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600;">Hệ Số Lợi Nhuận (Profit Factor)</span>
+                        <div style="display: flex; align-items: baseline; gap: 8px;">
+                            <span id="intel-kpi-profit-factor" style="font-size: 1.25rem; font-weight: 700; color: #818cf8;">0.00</span>
+                            <span style="font-size: 0.65rem; color: var(--text-secondary);">Gross Profit / Loss</span>
+                        </div>
+                    </div>
+                    <div class="glass card" style="padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 4px; border: var(--glass-border); border-radius: 12px;">
+                        <span style="font-size: 0.68rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600;">Tỷ Lệ Win/Loss Ratio</span>
+                        <div style="display: flex; align-items: baseline; gap: 8px;">
+                            <span id="intel-kpi-winloss-ratio" style="font-size: 1.25rem; font-weight: 700; color: #ff9800;">0.00</span>
+                            <span style="font-size: 0.65rem; color: var(--text-secondary);">Avg Win / Avg Loss</span>
+                        </div>
+                    </div>
+                    <div class="glass card" style="padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 4px; border: var(--glass-border); border-radius: 12px;">
+                        <span style="font-size: 0.68rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600;">Tốc Độ Tăng Trưởng Kelly đề xuất</span>
+                        <div style="display: flex; align-items: baseline; gap: 8px;">
+                            <span id="intel-kpi-kelly" style="font-size: 1.25rem; font-weight: 700; color: #a5b4fc;">0.0%</span>
+                            <span style="font-size: 0.65rem; color: var(--text-secondary);">Vị thế tối ưu Kelly</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabs navigation -->
+                <div class="view-tabs" style="display: flex; gap: 8px; margin-bottom: 16px;">
+                    <button id="intel-tab-perf" class="tab-btn active" style="white-space: nowrap; padding: 8px 16px; font-size: 0.8rem; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(99,102,241,0.15); color: #fff; cursor: pointer; font-weight: 600; transition: all 0.2s;">
+                        <i class="fa-solid fa-chart-column"></i> Phân Tích Hiệu Suất
+                    </button>
+                    <button id="intel-tab-radar" class="tab-btn" style="white-space: nowrap; padding: 8px 16px; font-size: 0.8rem; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer; font-weight: 600; transition: all 0.2s;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Radar &amp; Đề Xuất
+                    </button>
+                    <button id="intel-tab-aicoach" class="tab-btn" style="white-space: nowrap; padding: 8px 16px; font-size: 0.8rem; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer; font-weight: 600; transition: all 0.2s;">
+                        <i class="fa-solid fa-graduation-cap"></i> Quản Lý Vốn &amp; AI Coach
+                    </button>
+                    <button id="intel-tab-backtest" class="tab-btn" style="white-space: nowrap; padding: 8px 16px; font-size: 0.8rem; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer; font-weight: 600; transition: all 0.2s;">
+                        <i class="fa-solid fa-microscope"></i> Trình Backtest
+                    </button>
+                    <button id="intel-tab-risk" class="tab-btn" style="white-space: nowrap; padding: 8px 16px; font-size: 0.8rem; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer; font-weight: 600; transition: all 0.2s;">
+                        <i class="fa-solid fa-fire"></i> Bản Đồ Rủi Ro
+                    </button>
+                </div>
+
+                <!-- Tab 1 Content: Performance Analytics -->
+                <div id="intel-perf-content">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                        <!-- Day of week PnL -->
+                        <div class="glass" style="padding: 20px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: var(--accent-color);">
+                                <i class="fa-solid fa-calendar-days"></i> Lãi/Lỗ Theo Thứ Trong Tuần
+                            </h3>
+                            <div style="height: 220px; position: relative;">
+                                <canvas id="intel-day-pnl-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Industry Sector Distribution -->
+                        <div class="glass" style="padding: 20px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: var(--accent-color);">
+                                <i class="fa-solid fa-tags"></i> Hiệu Suất Theo Nhóm Cổ Phiếu
+                            </h3>
+                            <div style="height: 220px; overflow-y: auto; background: rgba(0, 0, 0, 0.15); border-radius: 8px; border: var(--glass-border); padding: 8px;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 0.72rem; text-align: left;">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">
+                                            <th style="padding: 6px;">Mã CP/Sàn</th>
+                                            <th style="padding: 6px; text-align: center;">Số lệnh Bán</th>
+                                            <th style="padding: 6px; text-align: right;">Tổng Lợi Nhuận</th>
+                                            <th style="padding: 6px; text-align: right;">Tỷ lệ Lãi TB</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="intel-sector-table-body">
+                                        <tr><td colspan="4" style="text-align: center; padding: 20px; color: var(--text-secondary);">Chưa có dữ liệu giao dịch bán để thống kê.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scatter Position Sizing Chart -->
+                    <div class="glass" style="padding: 20px;">
+                        <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: var(--accent-color);">
+                            <i class="fa-solid fa-chart-line"></i> Phân Bổ Quy Mô &amp; Tương Quan Hiệu Suất
+                        </h3>
+                        <p style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 14px;">
+                            Biểu đồ thể hiện mối quan hệ giữa tổng giá trị vốn giải ngân (VND) và tỷ lệ lợi nhuận (%) thực tế thu được từ mỗi lệnh. Giúp rà soát xem các lệnh đi vốn lớn có thực sự đem lại hiệu suất tối ưu hay không.
+                        </p>
+                        <div style="height: 250px; position: relative;">
+                            <canvas id="intel-scatter-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2 Content: Tactical Radar -->
+                <div id="intel-radar-content" style="display: none;">
+                    <!-- TODAY RECOMMENDATIONS PANEL -->
+                    <div class="glass" style="padding: 16px 20px; border-left: 4px solid var(--accent-color); margin-bottom: 16px;">
+                        <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 6px; color: var(--accent-color); display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <span><i class="fa-solid fa-wand-magic-sparkles"></i> Top Đề Xuất Cho Hôm Nay</span>
+                            <button class="icon-btn help-trigger-btn" data-help-section="today-recommendations" title="Giải thích Top Đề Xuất"><i class="fa-solid fa-circle-question" style="font-size: 0.88rem; color: var(--text-secondary); opacity: 0.75; cursor: pointer;"></i></button>
+                        </h3>
+                        <p style="font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 14px;">
+                            Hệ thống lọc các mã có điểm kỹ thuật tối ưu và chọn ra chiến thuật giao dịch có lịch sử hiệu quả cao nhất.
+                        </p>
+                        <div id="backtest-today-recommendations" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+                            <div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--text-secondary); font-size: 0.75rem;">
+                                <i class="fa-solid fa-arrows-rotate fa-spin" style="margin-right: 6px;"></i> Đang tính toán dữ liệu đề xuất...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PORTFOLIO HOLDINGS RECOMMENDATIONS PANEL -->
+                    <div class="glass" style="padding: 16px 20px; border-left: 4px solid #3b82f6; margin-bottom: 16px;">
+                        <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 6px; color: #3b82f6; display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <span><i class="fa-solid fa-briefcase"></i> Khuyến Nghị Cho Mã Đang Giữ</span>
+                            <button class="icon-btn help-trigger-btn" data-help-section="holdings-recommendations" title="Giải thích Khuyến nghị Vị thế"><i class="fa-solid fa-circle-question" style="font-size: 0.88rem; color: var(--text-secondary); opacity: 0.75; cursor: pointer;"></i></button>
+                        </h3>
+                        <p style="font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 14px;">
+                            Chiến thuật phù hợp nhất đối với các cổ phiếu bạn đang nắm giữ trong danh mục sổ lệnh hiện hành.
+                        </p>
+                        <div id="backtest-holdings-recommendations" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+                            <div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--text-secondary); font-size: 0.75rem;">
+                                <i class="fa-solid fa-arrows-rotate fa-spin" style="margin-right: 6px;"></i> Đang xác định danh mục nắm giữ...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass" style="padding: 20px; margin-bottom: 16px;">
+                        <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: #ff9800; display:flex; align-items:center; gap:6px;">
+                            <i class="fa-solid fa-calculator"></i> Tính Toán Điểm Pivot &amp; Ngưỡng Cản ATR
+                        </h3>
+                        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px;">
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">Mã cổ phiếu</span>
+                                <input type="text" id="intel-radar-ticker" placeholder="Ví dụ: HPG, SSI..." style="width: 120px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 0.78rem; outline: none; text-transform: uppercase;">
+                            </div>
+                            <button id="intel-btn-calc-radar" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.75rem; border-radius: 6px; background: #3b82f6; color: white; border-color: #3b82f6; cursor: pointer;">
+                                <i class="fa-solid fa-calculator" style="margin-right: 4px;"></i> Phân tích
+                            </button>
+                        </div>
+
+                        <div id="intel-radar-results" style="display: none;">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                                <!-- Pivot Points -->
+                                <div style="background: rgba(0,0,0,0.15); border: var(--glass-border); padding: 14px; border-radius: 8px;">
+                                    <h4 style="font-size:0.78rem; font-weight:700; margin:0 0 10px; color:#a5b4fc;"><i class="fa-solid fa-arrows-split-up-and-left"></i> Kháng Cự &amp; Hỗ Trợ Pivot (Classic)</h4>
+                                    <table style="width:100%; font-size:0.72rem; border-collapse:collapse;">
+                                        <tbody>
+                                            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:4px; color:#ef4444;">Kháng cự 2 (R2)</td><td id="pivot-r2" style="padding:4px; text-align:right; font-weight:bold;">0đ</td></tr>
+                                            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:4px; color:#ef4444;">Kháng cự 1 (R1)</td><td id="pivot-r1" style="padding:4px; text-align:right; font-weight:bold;">0đ</td></tr>
+                                            <tr style="border-bottom:1px solid rgba(255,255,255,0.05); background:rgba(255,255,255,0.02);"><td style="padding:4px; color:#ff9800; font-weight:bold;">Điểm Pivot (P)</td><td id="pivot-p" style="padding:4px; text-align:right; font-weight:bold;">0đ</td></tr>
+                                            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:4px; color:#10b981;">Hỗ trợ 1 (S1)</td><td id="pivot-s1" style="padding:4px; text-align:right; font-weight:bold;">0đ</td></tr>
+                                            <tr><td style="padding:4px; color:#10b981;">Hỗ trợ 2 (S2)</td><td id="pivot-s2" style="padding:4px; text-align:right; font-weight:bold;">0đ</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- ATR Bands -->
+                                <div style="background: rgba(0,0,0,0.15); border: var(--glass-border); padding: 14px; border-radius: 8px;">
+                                    <h4 style="font-size:0.78rem; font-weight:700; margin:0 0 10px; color:#a5b4fc;"><i class="fa-solid fa-arrow-up-down"></i> Vùng Giá Dao Động ATR (14 ngày)</h4>
+                                    <table style="width:100%; font-size:0.72rem; border-collapse:collapse;">
+                                        <tbody>
+                                            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:4px;">Giá đóng cửa gần nhất</td><td id="atr-close" style="padding:4px; text-align:right; font-weight:bold;">0đ</td></tr>
+                                            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:4px;">ATR (Độ biến động trung bình)</td><td id="atr-val" style="padding:4px; text-align:right; font-weight:bold; color:#f59e0b;">0đ</td></tr>
+                                            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:4px; color:#ef4444;">Giới hạn trên (+1.5 ATR)</td><td id="atr-upper" style="padding:4px; text-align:right; font-weight:bold;">0đ</td></tr>
+                                            <tr><td style="padding:4px; color:#10b981;">Giới hạn dưới (-1.5 ATR)</td><td id="atr-lower" style="padding:4px; text-align:right; font-weight:bold;">0đ</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- TIR Recommendation Card -->
+                                <div style="background: rgba(99,102,241,0.05); border: 1px solid rgba(99,102,241,0.2); padding: 14px; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between;">
+                                    <div>
+                                        <h4 style="font-size:0.78rem; font-weight:700; margin:0 0 10px; color:#818cf8;"><i class="fa-solid fa-star"></i> Chỉ Số Khuyến Nghị Đầu Tư (TIR)</h4>
+                                        <div style="text-align: center; margin-bottom: 12px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px; border: var(--glass-border);">
+                                            <span id="tir-badge-score" style="font-size: 1.6rem; font-weight: 800; display: block; line-height: 1.1;">0 / 100</span>
+                                            <span id="tir-badge-label" style="font-size: 0.72rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-top: 4px;">CHỜ TÍNH TOÁN</span>
+                                        </div>
+                                        <div style="font-size: 0.68rem; color: var(--text-secondary); line-height: 1.4;">
+                                            <div style="display:flex; justify-content:space-between; margin-bottom:2px;"><span>Dòng tiền RRG:</span><strong id="tir-sub-rrg">0/30đ</strong></div>
+                                            <div style="display:flex; justify-content:space-between; margin-bottom:2px;"><span>Xu hướng (MA/EMA):</span><strong id="tir-sub-trend">0/20đ</strong></div>
+                                            <div style="display:flex; justify-content:space-between; margin-bottom:2px;"><span>Động lượng (RSI/MACD):</span><strong id="tir-sub-mom">0/33đ</strong></div>
+                                            <div style="display:flex; justify-content:space-between;"><span>Khối lượng &amp; Volatility:</span><strong id="tir-sub-vol">0/17đ</strong></div>
+                                        </div>
+                                    </div>
+                                    <p id="tir-brief-recommendation" style="font-size: 0.7rem; color: var(--text-secondary); margin: 10px 0 0; line-height: 1.35; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.06);"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== Stock Rating Section (Combine Radar) ===== -->
+                    <div class="glass" style="padding: 20px; margin-top: 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                            <h3 style="font-size:0.85rem; font-weight:700; margin:0; color:#10b981; display:flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-ranking-star"></i> Bảng xếp hạng sức mạnh cổ phiếu <button class="icon-btn help-trigger-btn" data-help-section="technical-convergence" title="Giải thích chấm điểm hội tụ TIR"><i class="fa-solid fa-circle-question" style="font-size: 0.88rem; color: var(--text-secondary); opacity: 0.75; cursor: pointer;"></i></button>
+                            </h3>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <select id="rating-filter-select" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 4px 8px; font-size: 0.72rem; outline: none; cursor: pointer;">
+                                    <option value="all">Tất cả cổ phiếu</option>
+                                    <option value="convergence">Hội tụ kỹ thuật (Radar)</option>
+                                </select>
+                                <button id="btn-recalculate-ratings" class="date-filter-btn" style="padding: 4px 10px; font-size: 0.72rem; cursor: pointer;">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Tính toán xếp hạng
+                                </button>
+                            </div>
+                        </div>
+                        <p style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 14px;">
+                            Chấm điểm kỹ thuật dựa trên các tiêu chí: <b>RRG</b> (15đ), <b>RSI</b> (15đ), xu hướng <b>MA50 & MA200</b> (30đ), động lượng <b>MACD & Stochastic</b> (25đ), biến động <b>Volume & Bollinger Bands</b> (20đ), hiệu quả <b>Backtest</b> (15đ).
+                        </p>
+                        <div style="overflow-x: auto; max-height: 350px; overflow-y: auto; background: rgba(0, 0, 0, 0.2); border-radius: 8px; border: var(--glass-border);">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+                                <thead>
+                                    <tr id="stock-rating-header-row" style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary); text-align: left; cursor: pointer;">
+                                        <th style="padding: 8px 12px;" data-sort="ticker">Mã CP <i class="fa-solid fa-sort" style="font-size: 0.7rem; opacity: 0.5;"></i></th>
+                                        <th style="padding: 8px 12px; text-align: center;" data-sort="rrgScore">RRG (15đ) <i class="fa-solid fa-sort" style="font-size: 0.7rem; opacity: 0.5;"></i></th>
+                                        <th style="padding: 8px 12px; text-align: center;" data-sort="rsiVal">RSI (15đ) <i class="fa-solid fa-sort" style="font-size: 0.7rem; opacity: 0.5;"></i></th>
+                                        <th style="padding: 8px 12px; text-align: center;" data-sort="trendScore">Xu hướng (30đ) <i class="fa-solid fa-sort" style="font-size: 0.7rem; opacity: 0.5;"></i></th>
+                                        <th style="padding: 8px 12px; text-align: center;" data-sort="momentumScore">Động lượng (25đ) <i class="fa-solid fa-sort" style="font-size: 0.7rem; opacity: 0.5;"></i></th>
+                                        <th style="padding: 8px 12px; text-align: center;" data-sort="volBBScore">Vol & BB (20đ) <i class="fa-solid fa-sort" style="font-size: 0.7rem; opacity: 0.5;"></i></th>
+                                        <th style="padding: 8px 12px; text-align: center;" data-sort="backtestScore">Backtest (15đ) <i class="fa-solid fa-sort" style="font-size: 0.7rem; opacity: 0.5;"></i></th>
+                                        <th style="padding: 8px 12px; text-align: right;" data-sort="totalScore">Tổng điểm <i class="fa-solid fa-sort-down" style="font-size: 0.7rem;"></i></th>
+                                        <th style="padding: 8px 12px; text-align: center; cursor: default;">Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stock-rating-tbody">
+                                    <tr>
+                                        <td colspan="9" class="empty-state" style="text-align: center; padding: 20px; color: var(--text-secondary);">
+                                            Bấm nút "Tính toán xếp hạng" để tải danh sách sức mạnh cổ phiếu.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4 Content: AI Trading Coach -->
+                <div id="intel-aicoach-content" style="display: none;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                        <div class="glass" style="padding: 20px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: var(--accent-color);"><i class="fa-solid fa-brain"></i> Hồ Sơ Tâm Lý Học Hành Vi</h3>
+                            <div style="display: flex; flex-direction: column; gap: 12px;" id="ai-bias-metrics-container">
+                                <!-- Populated dynamically by ai-coach-controller.js -->
+                            </div>
+                        </div>
+                        <div class="glass" style="padding: 20px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: #ef4444;"><i class="fa-solid fa-triangle-exclamation"></i> Thống Kê Sai Lầm Lịch Sử</h3>
+                            <table style="width: 100%; font-size: 0.72rem; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; color: var(--text-secondary);">
+                                        <th style="padding: 6px;">Lỗi vi phạm</th>
+                                        <th style="padding: 6px; text-align: center;">Số lần</th>
+                                        <th style="padding: 6px; text-align: right;">Ảnh hưởng PnL</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ai-mistakes-table-body">
+                                    <!-- Populated dynamically by ai-coach-controller.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="glass" style="padding: 20px; border-left: 4px solid var(--accent-color); margin-bottom: 16px;">
+                        <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 8px; color: #fff;"><i class="fa-solid fa-comment-medical"></i> Chẩn Đoán &amp; Lời Khuyên Của Huấn Luyện Viên AI</h3>
+                        <p id="ai-coach-text-diagnostic" style="font-size: 0.76rem; color: var(--text-secondary); line-height: 1.45; margin: 0;">
+                            Đang rà soát và chấm điểm lịch sử hành vi của bạn...
+                        </p>
+                    </div>
+
+                    <!-- AI Trading Persona & Kelly Calculator & DCI Timeline Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                        <div class="glass" style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0; color: var(--accent-color);">
+                                <i class="fa-solid fa-user-astronaut"></i> AI Trading Persona &amp; Radar Tâm Lý
+                            </h3>
+                            <div style="display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                                <div id="ai-persona-card" style="flex: 1.2; min-width: 180px; padding: 12px; background: rgba(255, 255, 255, 0.03); border-radius: 8px; border: var(--glass-border);">
+                                    <div style="font-size: 0.65rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; margin-bottom: 4px;">Cá tính của bạn:</div>
+                                    <div id="ai-persona-title" style="font-size: 1.1rem; font-weight: bold; color: var(--accent-color); margin-bottom: 6px;">Đang tính toán...</div>
+                                    <div id="ai-persona-desc" style="font-size: 0.72rem; color: var(--text-secondary); line-height: 1.4;">Đang tính toán cá tính giao dịch dựa trên dữ liệu lệnh...</div>
+                                </div>
+                                <div style="flex: 0.8; max-width: 180px; position: relative;">
+                                    <canvas id="psychologyRadarChart" width="180" height="180"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass" style="padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0; color: #10b981;">
+                                <i class="fa-solid fa-calculator"></i> Kelly Position Sizing &amp; DCI Trend
+                            </h3>
+                            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; align-items: center;">
+                                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.72rem;">
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span style="color: var(--text-secondary);">Tỷ lệ thắng (Win Rate):</span>
+                                        <b id="kelly-win-rate">50%</b>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span style="color: var(--text-secondary);">Tỷ lệ Risk/Reward:</span>
+                                        <b id="kelly-rr">2.0</b>
+                                    </div>
+                                    <div style="border-top: 1px dashed rgba(255,255,255,0.08); padding-top: 6px; display: flex; justify-content: space-between; align-items: center;">
+                                        <span style="font-weight: 600; color: #10b981;">Đi vốn Kelly đề xuất:</span>
+                                        <span id="ai-coach-kelly-result-pct" style="font-size: 1.05rem; font-weight: bold; color: #10b981;">--%</span>
+                                    </div>
+                                    <div id="kelly-status-msg" style="font-size: 0.65rem; color: var(--text-secondary); line-height: 1.3;">Đi vốn tối đa danh mục dựa trên lợi thế hệ thống.</div>
+                                </div>
+                                <div style="position: relative; height: 110px; width: 100%;">
+                                    <canvas id="dciTimelineChart" style="max-height: 110px;"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kelly Position Sizing Calculator & Explanation Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-top: 16px;">
+                        <!-- Calculator Inputs & Results -->
+                        <div class="glass" style="padding: 20px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: #10b981; display: inline-flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-calculator"></i> Trình Tính Toán Tỷ Lệ Đi Vốn Kelly <button class="icon-btn help-trigger-btn" data-help-section="kelly-sizing" title="Giải thích Quản lý vốn Kelly"><i class="fa-solid fa-circle-question" style="font-size: 0.88rem; color: var(--text-secondary); opacity: 0.75; cursor: pointer;"></i></button>
+                            </h3>
+                            <p style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 16px;">
+                                Công thức Kelly tối ưu hóa quy mô vị thế dựa trên lịch sử Win Rate và tỷ lệ Win/Loss thực tế của bạn để tối đa hóa tốc độ tăng trưởng vốn dài hạn.
+                            </p>
+                            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Tổng số vốn hiện tại (đ)</span>
+                                    <input type="number" id="kelly-capital" value="100000000" style="width: 140px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 4px 8px; font-size: 0.78rem; text-align: right;">
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Tỷ lệ Win Rate lịch sử (%)</span>
+                                    <input type="number" id="kelly-winrate" value="50" min="0" max="100" style="width: 80px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 4px 8px; font-size: 0.78rem; text-align: right;">
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Tỷ lệ Win/Loss Ratio (R:R trung bình)</span>
+                                    <input type="number" id="kelly-ratio" value="1.5" step="0.1" style="width: 80px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 4px 8px; font-size: 0.78rem; text-align: right;">
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Hệ số an toàn Kelly (Fractional Kelly)</span>
+                                    <select id="kelly-fraction" style="width: 100px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 4px 8px; font-size: 0.78rem; text-align: right; cursor: pointer;">
+                                        <option value="1">Full Kelly (1.0)</option>
+                                        <option value="0.5" selected>Half Kelly (0.5)</option>
+                                        <option value="0.25">Quarter Kelly (0.25)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div style="border-top: 1px dashed rgba(255,255,255,0.08); padding-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="font-size: 0.72rem; color: var(--text-secondary);">Tỷ lệ phân bổ tối ưu đề xuất:</span>
+                                    <strong id="kelly-result-pct" style="color: #10b981;">0.0%</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="font-size: 0.72rem; color: var(--text-secondary);">Giá trị giải ngân khuyến nghị:</span>
+                                    <strong id="kelly-result-cash" style="color: #fff;">0đ</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kelly Explanation & Strategy Card -->
+                        <div class="glass" style="padding: 20px; display: flex; flex-direction: column; gap: 10px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0; color: #10b981;"><i class="fa-solid fa-circle-info"></i> Nguyên Lý Đi Vốn An Toàn</h3>
+                            <p style="font-size: 0.72rem; color: var(--text-secondary); line-height: 1.4;">
+                                💡 Công thức Kelly được tính theo công thức: <b>K% = W - (1 - W) / R</b>
+                                <br>Trong đó:
+                                <br>&bull; <b>W</b> là xác suất chiến thắng (Win Rate).
+                                <br>&bull; <b>R</b> là tỷ lệ giữa Lợi nhuận trung bình / Thua lỗ trung bình (Win/Loss Ratio).
+                            </p>
+                            <div style="background: rgba(255,255,255,0.015); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-size: 0.72rem;">
+                                <span style="font-weight: bold; color: #f59e0b; display: block; margin-bottom: 4px;"><i class="fa-solid fa-triangle-exclamation"></i> Khuyến nghị từ hệ thống:</span>
+                                <span id="kelly-recommendation" style="color: var(--text-secondary);">Đang tính toán dựa trên dữ liệu...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 5 Content: Strategy Backtester -->
+                <div id="intel-backtest-content" style="display: none;">
+                    <div class="glass" style="padding: 20px; margin-bottom: 16px;">
+                        <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: var(--accent-color); display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <span><i class="fa-solid fa-microscope"></i> Trình Backtest &amp; Kiểm Thử Chiến Thuật</span>
+                            <button class="icon-btn help-trigger-btn" data-help-section="backtest-strategies" title="Giải thích các chiến thuật Backtest"><i class="fa-solid fa-circle-question" style="font-size: 0.88rem; color: var(--text-secondary); opacity: 0.75; cursor: pointer;"></i></button>
+                        </h3>
+                        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px;">
+                            <div style="flex: 1; min-width: 140px;">
+                                <label style="font-size: 0.7rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">Mã cổ phiếu</label>
+                                <input type="text" id="backtest-ticker-input" list="backtest-tickers-list" placeholder="VD: HPG, SSI..." style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 0.78rem; outline: none; text-transform: uppercase;">
+                                <datalist id="backtest-tickers-list"></datalist>
+                            </div>
+                            <div style="flex: 1; min-width: 180px;">
+                                <label style="font-size: 0.7rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">Chiến thuật kiểm thử</label>
+                                <select id="backtest-strategy-select" style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 0.78rem; outline: none;">
+                                    <option value="radar-recommendation">Radar & Đề Xuất Confluence (Hệ thống khuyến nghị)</option>
+                                    <option value="rsi-pullback">RSI Pullback (Hỗ trợ động)</option>
+                                    <option value="vol-breakout">Volume Surge (Điểm nổ Vol)</option>
+                                    <option value="macd-cross">MACD Golden Cross (Động lượng)</option>
+                                    <option value="ma-cross">EMA9/EMA21 Cross (Xu hướng)</option>
+                                    <option value="custom-confluence">RRG+RSI+Vol Confluence (Chiến thuật Tự chọn)</option>
+                                    <option value="bb-reversion">Bollinger Bands Mean Reversion (Đảo chiều BB)</option>
+                                    <option value="rsi-trend">RSI Trend Follower (Động lượng RSI > 50)</option>
+                                    <option value="donchian-breakout">Donchian Breakout (Phá vỡ đỉnh 20 phiên)</option>
+                                    <option value="rrg-leading-weakening">RRG Leading -> Weakening (Theo chu kỳ RRG)</option>
+                                    <option value="rrg-leading-lagging">RRG Leading -> Lagging (Theo chu kỳ RRG)</option>
+                                    <option value="rrg-improving-weakening">RRG Improving -> Weakening (Theo chu kỳ RRG)</option>
+                                </select>
+                            </div>
+                            <button id="backtest-run-btn" class="btn" style="padding: 7px 16px; font-size: 0.78rem; background: var(--accent-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                                <i class="fa-solid fa-play" style="margin-right: 4px;"></i> Chạy Backtest
+                            </button>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; min-height: 250px; margin-bottom: 20px;">
+                            <div style="position: relative;">
+                                <canvas id="intel-backtest-chart"></canvas>
+                            </div>
+                            <div style="background: rgba(0,0,0,0.15); border: var(--glass-border); padding: 14px; border-radius: 8px; font-size: 0.72rem; display: flex; flex-direction: column; gap: 10px;">
+                                <h4 style="font-weight: 700; margin: 0; color: #a5b4fc;"><i class="fa-solid fa-square-poll-vertical"></i> Hiệu Suất Mô Phỏng</h4>
+                                <div style="display:flex; justify-content:space-between;"><span>Tổng số lệnh:</span><strong id="backtest-total-trades">0</strong></div>
+                                <div style="display:flex; justify-content:space-between;"><span>Tỷ lệ thắng (Win Rate):</span><strong id="backtest-winrate" style="color:#10b981;">0%</strong></div>
+                                <div style="display:flex; justify-content:space-between;"><span>Lợi nhuận ròng:</span><strong id="backtest-net-profit">0%</strong></div>
+                                <div style="display:flex; justify-content:space-between;"><span>Mức sụt giảm lớn nhất (MDD):</span><strong id="backtest-mdd" style="color:#ef4444;">0%</strong></div>
+                                <div style="display:flex; justify-content:space-between;"><span>Hệ số lợi nhuận (PF):</span><strong id="backtest-pf">0.00</strong></div>
+                                <button id="backtest-details-btn" class="date-filter-btn" style="width: 100%; margin-top: auto; padding: 6px; font-size: 0.72rem; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; cursor: pointer;">
+                                    <i class="fa-solid fa-receipt"></i> Chi tiết lệnh Backtest
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Bảng Chi Tiết Lệnh Backtest (Toggled on click) -->
+                        <div class="glass hidden" id="backtest-details-panel" style="padding: 20px; margin-bottom: 20px; border-left: 4px solid var(--accent-color);">
+                            <h4 style="font-weight: 700; margin: 0 0 10px; color: var(--accent-color); display: flex; align-items: center; justify-content: space-between;">
+                                <span><i class="fa-solid fa-receipt"></i> Nhật Ký Giao Dịch Giả Lập Chi Tiết</span>
+                                <span style="font-size: 0.7rem; color: var(--text-secondary); cursor: pointer;" id="backtest-details-close-btn"><i class="fa-solid fa-xmark"></i> Đóng</span>
+                            </h4>
+                            <div style="overflow-x: auto; background: rgba(0,0,0,0.15); border-radius: 8px; border: var(--glass-border); padding: 8px;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 0.72rem; text-align: left;" id="backtest-details-table">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">
+                                            <th style="padding: 8px;">#</th>
+                                            <th style="padding: 8px;">Ngày</th>
+                                            <th style="padding: 8px;">Loại lệnh</th>
+                                            <th style="padding: 8px; text-align: right;">Giá khớp</th>
+                                            <th style="padding: 8px; text-align: right;">KL giao dịch</th>
+                                            <th style="padding: 8px; text-align: right;">Giá trị</th>
+                                            <th style="padding: 8px; text-align: right;">Lãi/Lỗ</th>
+                                            <th style="padding: 8px; text-align: right;">Hiệu suất</th>
+                                            <th style="padding: 8px; text-align: right;">Số ngày giữ</th>
+                                            <th style="padding: 8px; text-align: left; padding-left: 16px;">Điều kiện kích hoạt</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="backtest-details-tbody">
+                                        <!-- Injected by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Bảng Rà Soát & So Sánh Chiến Thuật -->
+                        <div class="glass" style="padding: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;" id="backtest-comparison-panel">
+                            <h4 style="font-weight: 700; margin: 0 0 8px; color: #ff9800; display: flex; align-items: center; gap: 8px;">
+                                <i class="fa-solid fa-list-check"></i> Bảng Rà Soát & So Sánh Tất Cả Chiến Thuật
+                            </h4>
+                            <p style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 14px;">
+                                Hệ thống chạy mô phỏng đồng thời các chiến thuật trên cùng mã cổ phiếu để chấm điểm và tìm ra chiến thuật tối ưu nhất dựa trên dữ liệu giá lịch sử.
+                            </p>
+                            <div style="margin-bottom: 12px;">
+                                <button id="backtest-compare-all-btn" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.75rem; background: rgba(255, 152, 0, 0.15); border: 1px solid #ff9800; color: #ff9800; border-radius: 6px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-bolt"></i> Chạy rà soát toàn bộ chiến thuật
+                                </button>
+                            </div>
+                            <div style="overflow-x: auto; background: rgba(0,0,0,0.15); border-radius: 8px; border: var(--glass-border); padding: 8px;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: left;">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">
+                                            <th style="padding: 8px;">Chiến thuật</th>
+                                            <th style="padding: 8px; text-align: center;">Số lệnh</th>
+                                            <th style="padding: 8px; text-align: center;">Tỷ lệ thắng</th>
+                                            <th style="padding: 8px; text-align: right;">Lợi nhuận ròng</th>
+                                            <th style="padding: 8px; text-align: center;">Max Drawdown</th>
+                                            <th style="padding: 8px; text-align: center;">Profit Factor</th>
+                                            <th style="padding: 8px; text-align: center;">Đánh giá</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="backtest-comparison-tbody">
+                                        <tr>
+                                            <td colspan="7" style="text-align: center; padding: 12px; color: var(--text-secondary);">
+                                                Bấm nút "Chạy rà soát toàn bộ chiến thuật" để xem bảng xếp hạng hiệu quả.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Bảng Quét & Khuyến Nghị Chiến Thuật Toàn Danh Mục -->
+                        <div class="glass" style="padding: 20px; margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 20px;" id="backtest-market-scanner-panel">
+                            <h4 style="font-weight: 700; margin: 0 0 8px; color: #10b981; display: flex; align-items: center; gap: 8px;">
+                                <i class="fa-solid fa-expand"></i> Quét &amp; Khuyến Nghị Chiến Thuật Toàn Danh Mục
+                            </h4>
+                            <p style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 14px;">
+                                Hệ thống sẽ tự động quét và chạy giả lập tất cả các chiến thuật giao dịch trên toàn bộ các mã cổ phiếu trong hệ thống để tìm ra chiến thuật tối ưu nhất cho từng mã.
+                            </p>
+                            <div style="margin-bottom: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600;">Vùng quét:</span>
+                                    <select id="backtest-scan-universe-select" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 5px 10px; font-size: 0.75rem; outline: none;">
+                                         <option value="ALL">Toàn bộ thị trường</option>
+                                         <option value="VN30">Danh mục VN30</option>
+                                     </select>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 6px; position: relative;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600;">Chiến thuật:</span>
+                                    <button id="backtest-scan-strategy-toggle" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 5px 10px; font-size: 0.75rem; outline: none; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                                        <span>Chiến thuật (Tất cả)</span> <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; opacity: 0.6;"></i>
+                                    </button>
+                                    <div id="backtest-scan-strategy-popover" class="glass" style="display: none; position: absolute; top: 100%; left: 0; z-index: 1000; min-width: 280px; max-height: 320px; overflow-y: auto; padding: 12px; margin-top: 6px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); flex-direction: column; gap: 8px; border: var(--glass-border); border-radius: 8px; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(10px);">
+                                        <!-- Checkboxes will be populated dynamically -->
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600;">Từ:</span>
+                                    <input type="date" id="backtest-scan-start-date" value="2024-01-01" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 4px 8px; font-size: 0.75rem; outline: none;">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600;">Đến:</span>
+                                    <input type="date" id="backtest-scan-end-date" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 4px 8px; font-size: 0.75rem; outline: none;">
+                                </div>
+                                <button id="backtest-scan-market-btn" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.75rem; background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #10b981; border-radius: 6px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Quét &amp; Đánh giá toàn bộ mã
+                                </button>
+                                <button id="backtest-export-market-btn" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.75rem; background: rgba(59, 130, 246, 0.15); border: 1px solid #3b82f6; color: #3b82f6; border-radius: 6px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-file-excel"></i> Xuất Excel
+                                </button>
+                                <span id="backtest-market-scan-progress" style="font-size: 0.72rem; color: var(--text-secondary);"></span>
+                                <span id="backtest-market-scan-summary" style="font-size: 0.75rem; color: var(--text-primary); font-weight: 600; margin-left: 10px; display: none; align-items: center; gap: 8px;">
+                                    Tỷ lệ lãi ròng danh mục: <strong id="backtest-market-scan-avg-profit" style="color: #10b981;">0.00%</strong>
+                                    <span style="font-weight: normal; opacity: 0.85;">(Tổng lãi/lỗ: <strong id="backtest-market-scan-total-vnd" style="color: #10b981;">0 đ</strong>)</span>
+                                </span>
+                            </div>
+                            <div style="overflow-x: auto; max-height: 400px; overflow-y: auto; background: rgba(0,0,0,0.15); border-radius: 8px; border: var(--glass-border); padding: 8px;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: left;">
+                                    <thead>
+                                        <tr id="market-scan-header-row" style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary); cursor: pointer;">
+                                            <th style="padding: 8px;" data-sort="ticker">Mã CP <i class="fa-solid fa-sort" style="font-size: 0.65rem; opacity: 0.5; margin-left: 4px;"></i></th>
+                                            <th style="padding: 8px;" data-sort="bestStrategy">Chiến thuật tối ưu nhất <i class="fa-solid fa-sort" style="font-size: 0.65rem; opacity: 0.5; margin-left: 4px;"></i></th>
+                                            <th style="padding: 8px; text-align: center;" data-sort="orders">Số lệnh <i class="fa-solid fa-sort" style="font-size: 0.65rem; opacity: 0.5; margin-left: 4px;"></i></th>
+                                            <th style="padding: 8px; text-align: center;" data-sort="winrate">Tỷ lệ thắng <i class="fa-solid fa-sort" style="font-size: 0.65rem; opacity: 0.5; margin-left: 4px;"></i></th>
+                                            <th style="padding: 8px; text-align: right;" data-sort="netProfit">Lợi nhuận ròng <i class="fa-solid fa-sort" style="font-size: 0.65rem; opacity: 0.5; margin-left: 4px;"></i></th>
+                                            <th style="padding: 8px; text-align: right;" data-sort="totalPnL">Lãi/Lỗ (VND) <i class="fa-solid fa-sort" style="font-size: 0.65rem; opacity: 0.5; margin-left: 4px;"></i></th>
+                                            <th style="padding: 8px; text-align: center;" data-sort="mdd">Max Drawdown <i class="fa-solid fa-sort" style="font-size: 0.65rem; opacity: 0.5; margin-left: 4px;"></i></th>
+                                            <th style="padding: 8px; text-align: center;" data-sort="pf">Profit Factor <i class="fa-solid fa-sort" style="font-size: 0.65rem; opacity: 0.5; margin-left: 4px;"></i></th>
+                                            <th style="padding: 8px; text-align: center;" data-sort="score">Điểm Hiệu Quả <i class="fa-solid fa-sort-down" style="font-size: 0.65rem; margin-left: 4px;"></i></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="backtest-market-scanner-tbody">
+                                        <tr>
+                                            <td colspan="9" style="text-align: center; padding: 12px; color: var(--text-secondary);">
+                                                Bấm nút "Quét &amp; Đánh giá toàn bộ mã" để chạy phân tích trên toàn bộ danh mục giá.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 6 Content: Risk Heatmap & Stress-Test -->
+                <div id="intel-risk-content" style="display: none;">
+                    <!-- Hypothetical Tickers Control Bar -->
+                    <div class="glass" style="padding: 16px; margin-bottom: 16px; display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+                        <div style="width: 160px;">
+                            <label style="font-size: 0.7rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">Mã cổ phiếu giả định</label>
+                            <input type="text" id="risk-hypo-ticker" placeholder="VD: HPG, SSI..." style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 6px 10px; font-size: 0.78rem; outline: none; text-transform: uppercase;">
+                        </div>
+                        <button id="risk-hypo-add-btn" class="btn" style="padding: 7px 14px; font-size: 0.75rem; background: var(--accent-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; height: 32px; display: inline-flex; align-items: center; gap: 4px;">
+                            <i class="fa-solid fa-plus"></i> Thêm mã giả định
+                        </button>
+                        <div id="risk-hypo-list" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1; min-height: 32px;">
+                            <!-- Hypothetical chips go here -->
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                        <div class="glass" style="padding: 20px;">
+                            <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 12px; color: var(--accent-color); display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                                <span><i class="fa-solid fa-table-cells"></i> Ma Trận Tương Quan Pearson (Holdings)</span>
+                                <button class="icon-btn help-trigger-btn" data-help-section="risk-analysis" title="Giải thích Ma trận tương quan &amp; Stress-test"><i class="fa-solid fa-circle-question" style="font-size: 0.88rem; color: var(--text-secondary); opacity: 0.75; cursor: pointer;"></i></button>
+                            </h3>
+                            <div style="overflow-x: auto; max-width: 100%;" id="risk-matrix-table-container">
+                                <!-- Rendered dynamically by risk-controller.js -->
+                            </div>
+                        </div>
+                        <div class="glass" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+                            <div>
+                                <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: #a5b4fc;"><i class="fa-solid fa-weight-hanging"></i> Hệ Số Biến Động &amp; Stress-Test</h3>
+                                <div style="font-size: 0.72rem; display: flex; flex-direction: column; gap: 8px;">
+                                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:6px;"><span>Hệ số Beta trung bình danh mục:</span><strong id="risk-portfolio-beta">0.00</strong></div>
+                                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:6px;"><span>Xếp hạng rủi ro tập trung:</span><strong id="risk-portfolio-rating" style="color:#10b981;">An toàn</strong></div>
+                                </div>
+                            </div>
+                            <div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.15); border-radius: 8px; padding: 12px; font-size: 0.72rem; margin-top: 14px;">
+                                <strong style="color: #ef4444; display:block; margin-bottom:4px;"><i class="fa-solid fa-shield-halved"></i> Khuyến nghị Stress-Test:</strong>
+                                <span id="risk-stress-test-text" style="color: var(--text-secondary); line-height: 1.45;">Đang đo lường độ phân bổ dòng vốn của bạn...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: All Tickers Correlation Matrix -->
+                    <div class="glass" style="padding: 20px; margin-top: 16px;">
+                        <h3 style="font-size: 0.85rem; font-weight: 600; margin: 0 0 12px; color: var(--accent-color); display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <span><i class="fa-solid fa-border-all"></i> Ma Trận Tương Quan Toàn Bộ Dữ Liệu Giá (130+ mã)</span>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <input type="text" id="risk-all-matrix-search" placeholder="Chọn mã lọc..." list="risk-all-matrix-tickers-list" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 4px 8px; font-size: 0.72rem; outline: none; width: 110px; text-transform: uppercase;">
+                                <datalist id="risk-all-matrix-tickers-list"></datalist>
+                                <button id="risk-calc-all-matrix-btn" class="btn" style="padding: 5px 12px; font-size: 0.72rem; background: var(--accent-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; height: 28px;">
+                                    <i class="fa-solid fa-calculator"></i> Tính toán Ma trận
+                                </button>
+                            </div>
+                        </h3>
+                        <div id="risk-all-matrix-selected-chips" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; min-height: 20px;"></div>
+                        <p style="font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 12px;">
+                            Tính toán tương quan Pearson chéo giữa toàn bộ các mã cổ phiếu đang lưu dữ liệu lịch sử giá trong hệ thống (30 phiên gần nhất). Nhấp đúp vào mã cổ phiếu để xem nhanh các mã có tương quan mạnh nhất/nghịch biến nhất.
+                        </p>
+                        <div style="position: relative; max-height: 480px; overflow: auto; border: var(--glass-border); border-radius: 8px; background: rgba(0,0,0,0.15);" id="risk-all-matrix-container">
+                            <div style="text-align: center; padding: 40px; color: var(--text-secondary); font-size: 0.75rem;">
+                                Nhấn nút "Tính toán Ma trận" để chạy phân tích tương quan chéo trên toàn bộ các mã lưu trữ giá.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals to prevent errors in app.js -->
+    <div id="trade-modal" class="modal-overlay hidden">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h2>Thêm Lệnh Mới</h2>
+                <button id="close-modal" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="trade-form">
+                <select id="trade-type"><option value="Mua">Mua</option></select>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay hidden">
+        <div class="modal-content glass" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gear"></i> Cài Đặt</h2>
+                <button id="close-settings-modal" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="padding-top: 16px; max-height: 60vh; overflow-y: auto;">
+                <div class="form-group">
+                    <label>Giao diện ứng dụng</label>
+                    <select id="setting-theme"
+                        style="width: 100%; margin-top: 8px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer;">
+                        <option value="dark">Giao diện Tối (Dark Theme)</option>
+                        <option value="light">Giao diện Sáng (Light Theme)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Cấu hình mặc định RRG</label>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Mã vẽ mặc định (phân tách bằng dấu phẩy)</label>
+                        <input type="text" id="setting-rrg-tickers" placeholder="Ví dụ: HPG, SSI, VND"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Số ngày chu kỳ mặc định (5 - 90)</label>
+                        <input type="number" id="setting-rrg-tail" min="5" max="90" placeholder="30"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Loại chu kỳ mặc định</label>
+                        <select id="setting-rrg-cycletype"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none; cursor: pointer;">
+                            <option value="weekly">Theo tuần (Weekly)</option>
+                            <option value="daily">Theo ngày (Daily)</option>
+                        </select>
+                    </div>
+                    
+                    <div style="margin-top: 8px;">
+                        <label style="font-size: 0.8rem; color: var(--text-secondary);">Chỉ số benchmark mặc định</label>
+                        <input type="text" id="setting-rrg-benchmark" placeholder="Ví dụ: VNINDEX"
+                            style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    </div>
+
+            </div>
+            <div class="modal-actions" style="margin-top: 24px; display: flex; justify-content: flex-end;">
+                <button type="button" class="btn primary" id="save-settings-btn"><i class="fa-solid fa-check"></i> Lưu Cài Đặt</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/db.js"></script>
+    <script src="js/modules/config.js"></script>
+    <script src="js/modules/utils.js"></script>
+    <script src="js/modules/indicators.js"></script>
+    <script src="js/modules/db-price-cache.js"></script>
+    <script src="js/modules/chart-controller.js"></script>
+    <script src="js/modules/rrg-controller.js"></script>
+    <script src="js/modules/dashboard-controller.js"></script>
+    <script src="js/modules/help-controller.js"></script>
+    <script src="js/app.js?v=3.0"></script>
+    <!-- Dedicated page controller -->
+    <script src="js/modules/intelligence-controller.js"></script>
+    <script src="js/modules/ai-coach-controller.js"></script>
+    <script src="js/modules/backtest-controller.js"></script>
+    <script src="js/modules/risk-controller.js"></script>
+    <script>
+        (function() {
+            const tPerf = document.getElementById('intel-tab-perf');
+            const tRadar = document.getElementById('intel-tab-radar');
+            const tAICoach = document.getElementById('intel-tab-aicoach');
+            const tBacktest = document.getElementById('intel-tab-backtest');
+            const tRisk = document.getElementById('intel-tab-risk');
+
+            const cPerf = document.getElementById('intel-perf-content');
+            const cRadar = document.getElementById('intel-radar-content');
+            const cAICoach = document.getElementById('intel-aicoach-content');
+            const cBacktest = document.getElementById('intel-backtest-content');
+            const cRisk = document.getElementById('intel-risk-content');
+
+            const tabButtons = [tPerf, tRadar, tAICoach, tBacktest, tRisk];
+            const tabContents = [cPerf, cRadar, cAICoach, cBacktest, cRisk];
+
+            function activateTab(index) {
+                tabButtons.forEach((btn, idx) => {
+                    if (btn) {
+                        if (idx === index) {
+                            btn.classList.add('active');
+                            btn.style.background = 'rgba(99,102,241,0.15)';
+                            btn.style.color = '#fff';
+                        } else {
+                            btn.classList.remove('active');
+                            btn.style.background = 'transparent';
+                            btn.style.color = 'var(--text-secondary)';
+                        }
+                    }
+                });
+
+                tabContents.forEach((content, idx) => {
+                    if (content) {
+                        content.style.display = idx === index ? 'block' : 'none';
+                    }
+                });
+
+                // Trigger specific renders if needed
+                if (index === 1) {
+                    if (typeof populateTodayBacktestRecommendations === 'function') {
+                        populateTodayBacktestRecommendations();
+                    }
+                    if (typeof populateHoldingsBacktestRecommendations === 'function') {
+                        populateHoldingsBacktestRecommendations();
+                    }
+                    if (typeof renderStockRatingsTable === 'function') {
+                        renderStockRatingsTable();
+                    }
+                } else if (index === 2 && typeof renderAICoach === 'function') {
+                    renderAICoach();
+                } else if (index === 3 && typeof initBacktestDropdowns === 'function') {
+                    initBacktestDropdowns();
+                } else if (index === 4 && typeof renderRiskAnalytics === 'function') {
+                    renderRiskAnalytics();
+                }
+            }
+
+            if (tPerf) tPerf.addEventListener('click', () => activateTab(0));
+            if (tRadar) tRadar.addEventListener('click', () => activateTab(1));
+            if (tAICoach) tAICoach.addEventListener('click', () => activateTab(2));
+            if (tBacktest) tBacktest.addEventListener('click', () => activateTab(3));
+            if (tRisk) tRisk.addEventListener('click', () => activateTab(4));
+        })();
+    </script>
+
+    <!-- Modal Tạo Sổ Giao Dịch Mới -->
+    <div id="book-modal" class="modal-overlay hidden">
+        <div class="modal-content glass" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-folder-plus"></i> Tạo Sổ Giao Dịch Mới</h2>
+                <button id="close-book-modal" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="book-form" class="trade-form" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label>Tên sổ giao dịch</label>
+                    <input type="text" id="book-name-input" placeholder="VD: Tài khoản phái sinh, Sổ 2026..." required>
+                </div>
+                <div class="form-group" style="margin-top: 12px;">
+                    <label style="font-weight: 600; display: block; margin-bottom: 4px;">Vốn nạp vào đầu tư của sổ (VND)</label>
+                    <input type="number" id="book-capital-input" placeholder="Ví dụ: 100000000" min="0" step="1000000" required
+                        style="width: 100%; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 8px 10px; font-size: 0.85rem; outline: none;">
+                    <span style="font-size:0.68rem; color:var(--text-secondary); margin-top:2px; display:block;">
+                        * Vốn nạp riêng biệt của sổ này để tính toán tỷ suất sinh lời RoC % của riêng sổ.
+                    </span>
+                </div>
+                <div class="modal-actions"
+                    style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+                    <button type="button" class="btn secondary" id="cancel-book-btn">Hủy</button>
+                    <button type="submit" class="btn primary"><i class="fa-solid fa-check"></i> Tạo Sổ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+
+</html>
